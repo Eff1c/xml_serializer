@@ -113,13 +113,6 @@ def test_serializer(schema: dict, main_tag, expected_response):
 
     assert response == expected_response
 
-from xml.etree import ElementTree as ET
-
-import pytest
-
-from xml_serializer import Tag, TagAttr, xml_serialize
-from xml_serializer.converter_types import Integer
-
 
 class TestRequiredAttributes:
 
@@ -156,9 +149,9 @@ class TestRequiredAttributes:
             }
         }
 
-        root = ET.fromstring(xml)
+        root = etree.fromstring(xml)
 
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"^Missing required argument!$"):
             xml_serialize(schema, root)
 
     def test_required_attribute_valid(self):
@@ -168,7 +161,7 @@ class TestRequiredAttributes:
             }
         }
 
-        root = ET.fromstring('<record id="123" />')
+        root = etree.fromstring('<record id="123" />')
 
         assert xml_serialize(schema, root) == {
             "record": {
@@ -186,7 +179,7 @@ class TestSerializerStructure:
             }
         }
 
-        root = ET.fromstring("<root />")
+        root = etree.fromstring("<root />")
 
         assert xml_serialize(schema, root) == {
             "root": {
@@ -201,7 +194,7 @@ class TestSerializerStructure:
             }
         }
 
-        root = ET.fromstring(
+        root = etree.fromstring(
             '<root id="1"><unknown /></root>'
         )
 
@@ -240,7 +233,7 @@ class TestSerializerStructure:
             }
         }
 
-        root = ET.fromstring(xml)
+        root = etree.fromstring(xml)
 
         assert xml_serialize(schema, root) == {
             "root": {
@@ -257,7 +250,7 @@ class TestSerializerStructure:
             }
         }
 
-        root = ET.fromstring(
+        root = etree.fromstring(
             '<root><item id="1" /><item id="2" /></root>'
         )
 
@@ -278,7 +271,7 @@ class TestSerializerStructure:
             }
         }
 
-        root = ET.fromstring(
+        root = etree.fromstring(
             '<root><item id="1" /></root>'
         )
 
@@ -297,7 +290,7 @@ class TestSerializerStructure:
             }
         }
 
-        root = ET.fromstring('<root id="123" />')
+        root = etree.fromstring('<root id="123" />')
 
         assert xml_serialize(schema, root) == {
             "root": {
@@ -315,7 +308,7 @@ class TestSerializerStructure:
             }
         }
 
-        root = ET.fromstring(
+        root = etree.fromstring(
             '<root item="10"><item id="20" /></root>'
         )
 
@@ -334,7 +327,7 @@ class TestSerializerStructure:
             }
         }
 
-        root = ET.fromstring('<actual id="123" />')
+        root = etree.fromstring('<actual id="123" />')
 
         assert xml_serialize(schema, root) == {
             "expected": {
@@ -351,7 +344,7 @@ class TestSerializerStructure:
             }
         }
 
-        root = ET.fromstring(
+        root = etree.fromstring(
             '<root xmlns="urn:test">'
             '<item id="123" />'
             '</root>'
@@ -374,7 +367,7 @@ class TestSerializerStructure:
             }
         }
 
-        root = ET.fromstring(
+        root = etree.fromstring(
             '<root xmlns="urn:test">'
             '<item id="123" />'
             '</root>'
@@ -392,7 +385,7 @@ class TestSerializerStructure:
             Tag("second"): {}
         }
 
-        root = ET.fromstring("<root />")
+        root = etree.fromstring("<root />")
 
         with pytest.raises(
             ValueError,
@@ -408,7 +401,7 @@ class TestSerializerStructure:
             }
         }
 
-        root = ET.fromstring("<root><item /></root>")
+        root = etree.fromstring("<root><item /></root>")
 
         with pytest.raises(
             TypeError,
