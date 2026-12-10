@@ -118,3 +118,49 @@ class TestNestedType:
 
     def test_correct_init(self):
         NestedType(self.correct_schema, self.correct_data_handling_function)
+
+class TestConverterEdgeCases:
+
+    @pytest.mark.parametrize("value", [
+        "abc",
+        "1.5",
+        "12a",
+    ])
+    def test_integer_invalid_value(self, value):
+        with pytest.raises(ValueError):
+            Integer().convert(value)
+
+    @pytest.mark.parametrize("value", [
+        "abc",
+        "1.2.3",
+        "1,234.5",
+    ])
+    def test_float_invalid_value(self, value):
+        with pytest.raises(ValueError):
+            Float().convert(value)
+
+    def test_float_with_comma(self):
+        assert Float().convert("1,5") == pytest.approx(1.5)
+
+    @pytest.mark.parametrize("value, expected", [
+        ("True", True),
+        ("TRUE", True),
+        ("1", False),
+        ("yes", False),
+    ])
+    def test_boolean_edge_cases(self, value, expected):
+        assert Boolean().convert(value) is expected
+
+
+class UppercaseString(AbstractType):
+
+    def convert_method(self, value):
+        return value.upper()
+
+
+class TestCustomType:
+
+    def test_custom_type_conversion(self):
+        converter = UppercaseString()
+
+        assert converter.convert("hello") == "HELLO"
