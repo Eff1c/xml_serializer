@@ -120,9 +120,8 @@ class TestRequiredAttributes:
         pytest.param(
             '<record />',
             id="missing_attribute",
-            marks=pytest.mark.xfail(
-                reason="Missing required attribute does not raise ValueError. "
-                    "Task: ПОСИЛАННЯ_NOTION_1",
+             marks=pytest.mark.xfail(
+                reason="Missing required attribute does not raise ValueError",
                 strict=True,
                 raises=pytest.fail.Exception
             )
@@ -131,8 +130,7 @@ class TestRequiredAttributes:
             '<record id="" />',
             id="empty_attribute",
             marks=pytest.mark.xfail(
-                reason="Empty required attribute does not raise ValueError. "
-                    "Task: ПОСИЛАННЯ_NOTION_2",
+                reason="Empty required attribute does not raise ValueError",
                 strict=True,
                 raises=pytest.fail.Exception
             )
