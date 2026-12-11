@@ -115,25 +115,14 @@ def test_serializer(schema: dict, main_tag, expected_response):
 
 
 class TestRequiredAttributes:
-
     @pytest.mark.parametrize("xml", [
         pytest.param(
             '<record />',
-            id="missing_attribute",
-             marks=pytest.mark.xfail(
-                reason="Missing required attribute does not raise ValueError",
-                strict=True,
-                raises=pytest.fail.Exception
-            )
+            id="missing_attribute"
         ),
         pytest.param(
             '<record id="" />',
-            id="empty_attribute",
-            marks=pytest.mark.xfail(
-                reason="Empty required attribute does not raise ValueError",
-                strict=True,
-                raises=pytest.fail.Exception
-            )
+            id="empty_attribute"
         ),
         pytest.param(
             '<record id="   " />',
