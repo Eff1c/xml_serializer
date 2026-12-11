@@ -97,8 +97,8 @@ class XMLElement:
         for key, converter_type in fields_description.items():
             value = self.tag.get(key.field_name)
 
-            if converter_type and value:
-                value = converter_type.convert(value)
+            if converter_type and (value or not converter_type.nullable):
+                value = converter_type.convert(value or "")
 
             response[key.name] = value
 
