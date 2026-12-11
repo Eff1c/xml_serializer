@@ -1,5 +1,7 @@
 # XML Serializer
 
+[![Tests](https://github.com/Eff1c/xml_serializer/actions/workflows/tests.yml/badge.svg?branch=main&event=push)](https://github.com/Eff1c/xml_serializer/actions/workflows/tests.yml)
+
 `xml-serializer` converts XML elements into Python dictionaries using a declarative
 schema. It is useful when importing structured XML data from APIs, feeds, or files
 and you need to rename fields, convert attribute values to Python types, or process
