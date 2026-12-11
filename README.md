@@ -278,4 +278,4 @@ python -m pytest
 
 ## License
 
-This project is distributed under the [MIT License](LICENSE).
+This project is distributed under the [MIT License](https://github.com/Eff1c/xml_serializer/blob/main/LICENSE).
