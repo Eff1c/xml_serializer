@@ -1,14 +1,67 @@
 # XML Serializer
 
-Allows you to convert XML to python dict (with python objects) using a schema.
+`xml-serializer` converts XML elements into Python dictionaries using a declarative
+schema. It is useful when importing structured XML data from APIs, feeds, or files
+and you need to rename fields, convert attribute values to Python types, or process
+nested elements without writing repetitive parsing code.
 
-## Examples
+The package uses only the Python standard library at runtime.
 
-We have next xml data (profiles.xml)
+## Installation
 
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<payload>
+Install the package from PyPI:
+
+```sh
+pip install xml-serializer
+```
+
+The PyPI package name is `xml-serializer`, and the Python import name is
+`xml_serializer`.
+
+## Python compatibility
+
+Python 3.9 or later is required. The package has been tested on Python 3.9,
+3.10, 3.11, 3.12, 3.13, 3.14, and 3.15.
+
+## Quick start
+
+Define a schema using `Tag` and `TagAttr`, parse the XML with
+`xml.etree.ElementTree`, and pass the root element to `xml_serialize`.
+
+```python
+from xml.etree import ElementTree as etree
+
+from xml_serializer import Tag, TagAttr, xml_serialize
+from xml_serializer.converter_types import Integer, String, Boolean
+
+root = etree.fromstring('<record id="1" nickname="eff1c" admin="true" />')
+
+schema = {
+    Tag("record"): {
+        TagAttr("id"): Integer(nullable=False),
+        TagAttr("nickname"): String(),
+        TagAttr("admin"): Boolean(),
+    }
+}
+
+result = xml_serialize(schema, root)
+
+assert result == {"record": {"id": 1, "nickname": "eff1c", "admin": True}}
+print(result)
+```
+
+## Complete example
+
+The following example converts nested XML elements and a list of posts. It also
+renames the XML tag `MyProfile` to `my_profile` in the resulting dictionary.
+
+```python
+from xml.etree import ElementTree as etree
+
+from xml_serializer import Tag, TagAttr, xml_serialize
+from xml_serializer.converter_types import Integer, String, Boolean
+
+xml_data = """<payload>
     <MyProfile>
         <record id="1" nickname="eff1c" admin="true">
             <posts topic="something">
@@ -17,13 +70,33 @@ We have next xml data (profiles.xml)
             </posts>
         </record>
     </MyProfile>
-</payload>
-```
+</payload>"""
 
-And we want to turn it into
+profiles_schema = {
+    Tag("payload"): {
+        Tag("MyProfile", "my_profile"): {
+            Tag("record"): {
+                TagAttr("id"): Integer(nullable=False),
+                TagAttr("nickname"): String(nullable=False),
+                TagAttr("admin"): Boolean(),
+                Tag("posts"): {
+                    TagAttr("topic"): String(nullable=False),
+                    Tag("post"): [
+                        {
+                            TagAttr("name"): String(),
+                            TagAttr("description"): String(),
+                        }
+                    ],
+                },
+            },
+        },
+    },
+}
 
-```python
-{
+root = etree.fromstring(xml_data)
+response = xml_serialize(profiles_schema, root)
+
+expected = {
     "payload": {
         "my_profile": {
             "record": {
@@ -40,145 +113,169 @@ And we want to turn it into
                         },
                     ],
                 },
-            }
-        }
-    }
+            },
+        },
+    },
 }
+
+assert response == expected
+print(response)
 ```
 
-We will write next schema
+For XML stored in a file, use `etree.parse("profiles.xml").getroot()` instead
+of `etree.fromstring(xml_data)`. Pass the element corresponding to the root of
+your schema directly to `xml_serialize`.
 
-```python
-from xml_serializer import Tag, TagAttr
-from xml_serializer.converter_types import Integer, String, Boolean
+## Schema
 
-profiles_schema = {
-    Tag("payload"): {
-        Tag("MyProfile", "my_profile"): {
-            Tag("record"): {
-                TagAttr("id"): Integer(nullable=False),
-                TagAttr("nickname"): String(nullable=False),
-                TagAttr("admin"): Boolean(),
-                Tag("posts"): {
-                    TagAttr("topic"): String(nullable=False),
-                    Tag("post"): [
-                        {
-                            TagAttr("name"): String(),
-                            TagAttr("description"): String()
-                        }
-                    ]
-                }
-            }
-        }
-    }
-```
+A schema is a Python dictionary with one root `Tag` and nested definitions:
 
-Get etree element (tag)
+- `Tag` describes an XML element.
+- `TagAttr` describes an attribute of the current XML element.
+- A dictionary describes nested fields.
+- A list containing one dictionary describes repeated child elements.
+
+Both `Tag` and `TagAttr` accept two parameters:
+
+- `field_name`: the original name of the XML element or attribute.
+- `name`: an optional output key. It defaults to `field_name`.
+
+### Field data types
+
+The built-in attribute converters are available from
+`xml_serializer.converter_types`:
+
+| Converter | Result |
+| --- | --- |
+| `String` | `str` |
+| `Integer` | `int` |
+| `Float` | `float` (accepts a comma or dot as the decimal separator) |
+| `Boolean` | `bool` (`true`, case-insensitive, becomes `True`; other non-empty values become `False`) |
+
+Converters strip surrounding whitespace from non-empty input strings.
+
+The `nullable` parameter defaults to `True`. When serializing attributes:
+
+- With `nullable=True`, a missing attribute returns `None`, an empty attribute
+  remains an empty string, and a whitespace-only attribute returns `None`.
+- With `nullable=False`, a missing, empty, or whitespace-only attribute raises
+  `ValueError`.
+
+Invalid numeric values also raise `ValueError`.
+
+### NestedType
+
+`NestedType` processes a nested schema with a custom function. It accepts a
+`schema` and a callable `data_handling_function`. This is useful when the output
+structure should differ from the original XML structure.
 
 ```python
 from xml.etree import ElementTree as etree
 
-tree = etree.parse("profiles.xml")
-root = tree.getroot()
-
-# you can use root tag or find any else
-main_tag = root.find("payload")
-```
-
-And call the method to pass them to
-
-```python
-from xml_serializer import xml_serialize
-
-response = xml_serialize(profiles_schema, main_tag)
-```
-
-## Schema
-
-### Tag/TagAttr
-In order to serialize data, you need to describe the scheme of its structure.  
-To do this, we create a python dict with Tag/TagAttr object keys.  
-The value for Tag is a set of TagAttr-s or Tag.
-I think it's clear that TagAttr is an attribute of the current tag, and Tag is actually a nested tag.
-
-```python
-from xml_serializer import Tag, TagAttr
-from xml_serializer.converter_types import String
-
-schema = {
-    Tag("posts"): {
-        TagAttr("topic"): String(nullable=False),
-        Tag("post"): [
-            {
-                TagAttr("name"): String(),
-                TagAttr("description"): String()
-            }
-        ]
-    }
-}
-```
-
-Both Tag and TagAttr have 2 parameters: field_name and name.  
-`field_name` - it is name in xml.  
-`name` - it is our custom name with which the object will return to us after serialization (**by default** - field_name).
-
-### Field data types
-
-To convert TagAttr values, we use data types: **String**, **Integer**, **Float**, **Boolean**, **NestedType**.  
-
-**String**, **Integer**, **Float**, **Boolean** are similar to common data types (as in python).
-All of them have the `nullable` parameter (**True** by default).  
-When set to **False**, if the tag does not have this attribute in the input data, an error will be raised
-
-#### NestedType
-
-It is a data type that allows you to intercept serialization in the middle of a schema and
-process the resulting data according to your needs.
-
-In order to use it, we have to describe the nested schema separately
-and create a function that will process the data received from it.  
-NestedType has 2 attributes for it: `schema` and `data_handling_function`
-
-```python
-from xml_serializer import Tag, TagAttr
+from xml_serializer import Tag, TagAttr, xml_serialize
 from xml_serializer.converter_types import Boolean, String, NestedType
-
 
 posts_schema = {
     Tag("post", "posts"): [
         {
             TagAttr("name"): String(),
-            TagAttr("description"): String()
+            TagAttr("description"): String(),
         }
     ]
 }
 
 
 def get_post_names(data):
-    posts = data["posts"]
-
-    return [post["name"] for post in posts]
+    return [post["name"] for post in data["posts"]]
 
 
 schema_with_nesting = {
     Tag("record"): {
         TagAttr("admin"): Boolean(),
-        Tag("posts", "post_names"): NestedType(posts_schema, get_post_names)
+        Tag("posts", "post_names"): NestedType(posts_schema, get_post_names),
     }
 }
+
+root = etree.fromstring("""<record admin="true">
+    <posts>
+        <post name="test post" description="It's my test post." />
+        <post name="python xml_serializer" description="It's very useful module!" />
+    </posts>
+</record>""")
+
+result = xml_serialize(schema_with_nesting, root)
+
+assert result == {
+    "record": {
+        "admin": True,
+        "post_names": ["test post", "python xml_serializer"],
+    }
+}
+print(result)
 ```
 
-In this example, we return only a list of post-s names to the posts tag, discarding all the information we don't need.
-This way, NestedType allows you to modify the output data schema without unnecessary iterations.
+### Custom types
 
-#### Custom type
-
-You can create your own field data types. Use `AbstractType` for it.
+Create a custom attribute converter by subclassing `AbstractType` and
+implementing `convert_method`. The base class handles string validation,
+whitespace trimming, and nullable conversion.
 
 ```python
+from xml.etree import ElementTree as etree
+
+from xml_serializer import Tag, TagAttr, xml_serialize
 from xml_serializer.abstract_type import AbstractType
 
-class Boolean(AbstractType):
-    def convert_method(self, value):
-        return True if value.lower() == "true" else False
+
+class UppercaseString(AbstractType):
+    """Convert a string to uppercase."""
+
+    def convert_method(self, value: str) -> str:
+        return value.upper()
+
+
+root = etree.fromstring('<record name="hello" />')
+schema = {Tag("record"): {TagAttr("name"): UppercaseString()}}
+result = xml_serialize(schema, root)
+
+assert result == {"record": {"name": "HELLO"}}
+print(result)
 ```
+
+## Limitations
+
+- Values are extracted from XML attributes. Text inside an element (for example,
+  `<name>John</name>`) is not supported by the built-in schema converters.
+- The schema must describe a single root element.
+
+## Running tests
+
+Clone the repository and create a virtual environment from its root:
+
+```sh
+python -m venv .venv
+```
+
+Activate it on Windows (PowerShell):
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+On Linux or macOS:
+
+```sh
+source .venv/bin/activate
+```
+
+Install the local package and test dependencies, then run the test suite:
+
+```sh
+python -m pip install .
+python -m pip install -r tests/testing_requirements.txt
+python -m pytest
+```
+
+## License
+
+This project is distributed under the [MIT License](LICENSE).

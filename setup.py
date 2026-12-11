@@ -12,11 +12,17 @@ setup(
     version="1.0.5",
     url='https://github.com/Eff1c/xml_serializer',
     license='MIT',
-    description='Module for serialize (convert) xml to Python dict (with Python objects)',
+    description='Convert XML into Python dictionaries using declarative schemas',
     long_description=long_description,
     long_description_content_type="text/markdown",
     packages=['xml_serializer'],
+    keywords='xml serialization parser dictionary schema converter',
+    project_urls={
+        'Source': 'https://github.com/Eff1c/xml_serializer',
+        'Issues': 'https://github.com/Eff1c/xml_serializer/issues',
+    },
     classifiers=[
+        "Development Status :: 4 - Beta",
         "Programming Language :: Python :: 3",
         "Programming Language :: Python :: 3.9",
         "Programming Language :: Python :: 3.10",
@@ -26,6 +32,8 @@ setup(
         "Programming Language :: Python :: 3.14",
         "Programming Language :: Python :: 3.15",
         "Operating System :: OS Independent",
+        "Topic :: Software Development :: Libraries :: Python Modules",
+        "Topic :: Text Processing :: Markup :: XML",
     ],
     python_requires=">=3.9",
 )
